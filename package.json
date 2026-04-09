@@ -1,0 +1,30 @@
+{
+  "name": "backend-concecionaria-demo",
+  "version": "1.0.0",
+  "description": "Prueba minima funcional del backend para el proyecto de gestion basica de consecionaria",
+  "keywords": [],
+  "repository": {
+    "type": "git",
+    "url": "https://gitea.rqappftp.ddns.net/Rqapp/Backend-Dasboard-Concecionaria"
+  },
+  "license": "ISC",
+  "author": "Ismael Kemal",
+  "type": "commonjs",
+  "main": "index.js",
+  "scripts": {
+    "nodemon": "nodemon index.js",
+    "start": "node index.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "dependencies": {
+    "dotenv": "^17.4.1",
+    "express": "^5.2.1"
+  },
+  "devDependencies": {
+    "eslint": "^10.2.0",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-prettier": "^5.5.5",
+    "nodemon": "^3.1.14",
+    "prettier": "^3.8.1"
+  }
+}
