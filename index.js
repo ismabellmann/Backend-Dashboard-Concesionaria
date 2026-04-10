@@ -6,7 +6,7 @@ require('dotenv').config();
 const port = process.env.PORT || 3401;
 var os = require('os');
 const cors = require('cors') //cors
-
+const cookieParser = require('cookie-parser');
 
 var bodyParser = require('body-parser');
 
@@ -16,6 +16,9 @@ const localIp = ip.Ethernet.find((iface) => iface.family === "IPv4").address;
 
 
  app.use(
+    (express.json()),
+    (cookieParser()),
+    
     cors({
       allowedHeaders: ["authorization", "Content-Type", "x-requested-with"], 
       exposedHeaders: ["authorization"], 
@@ -27,6 +30,12 @@ app.listen(port, () => {
  console.log(`Server is running on http://${localIp}:${port}`);
 });
 
+
 app.get("/", (req, res) =>{
   res.send("Hola mi server en Express");
 });
+
+
+const login_routes = require('./routes/login.route');
+
+app.use('/api/login', login_routes);

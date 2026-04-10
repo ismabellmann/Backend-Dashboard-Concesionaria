@@ -1,0 +1,86 @@
+"use strict"
+
+var pool = require('../services/postgresconfig.service');
+const bcrypt = require('bcrypt');
+const jwt = require('jsonwebtoken');
+const conexionMail = require('../services/nodemailer.service');
+
+var controller = {
+
+    registerUser: async function (req, res) {
+        const { email, clave, nombre_completo, telefono } = req.body;
+
+        try {
+            if (!email || !clave || !nombre_completo || !telefono) {
+                return res.status(400).json({ message: 'Todos los campos son requeridos' });
+            }
+
+            const usuarioExistente = await pool.query('SELECT * FROM users WHERE email = $1', [email]);
+            if (usuarioExistente.rows.length > 0) {
+                return res.status(400).json({ message: 'El usuario ya existe' });
+            }
+            const username = email.split('@')[0];
+            const largoClaveHash = 14;
+            const claveHash = await bcrypt.hash(clave, largoClaveHash);
+
+            const nuevoUsuario = await pool.query(
+                'INSERT INTO users (email, clave, nombre_completo, telefono, username) VALUES ($1, $2, $3, $4, $5) RETURNING *',
+                [email, claveHash, nombre_completo, telefono, username]
+            );
+
+            return res.status(201).json({ message: 'Usuario registrado exitosamente', user: nuevoUsuario.rows[0] });
+            
+        }catch (error) {
+        console.error('Error en registerUser:', error);
+        return res.status(500).json({ message: 'Error interno del servidor' });
+     }
+    },
+
+    logUser: async function (req, res) {
+        const { email, clave } = req.body;
+
+        if (!email || !clave) {
+            return res.status(400).json({ message: 'Email y clave son requeridos' });
+        }
+
+        try {
+
+            
+
+            const usuario = await pool.query('SELECT * FROM users WHERE email = $1', [email]);
+            if (usuario.rows.length === 0) {
+                return res.status(400).json({ message: 'Usuario no encontrado' });
+            }else {
+                const claveValidada = await bcrypt.compare(clave, usuario.rows[0].clave);
+                if (!claveValidada) {
+                    return res.status(400).json({ message: 'Clave incorrecta' });
+                }
+
+                const token = jwt.sign({ id: usuario.rows[0].id }, process.env.JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
+
+                res.cookie('token', token, {
+                    httpOnly: true,
+                    secure: process.env.NODE_ENV === 'production',
+                    sameSite: 'strict',
+                    maxAge: 24 * 60 * 60 * 1000
+                });
+                return res.json({
+                    message: "Login exitoso",
+                    user: {
+                    id: usuario.rows[0].id,
+                    nombre: usuario.rows[0].nombre,
+                    email: usuario.rows[0].email,
+                    },
+                });
+
+            }
+
+        }catch (error) {
+            console.error('Error en logUser:', error);
+            return res.status(500).json({ message: 'Error interno del servidor' });
+        }
+    },
+
+};
+
+module.exports = controller;
