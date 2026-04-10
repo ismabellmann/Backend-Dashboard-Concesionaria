@@ -6,107 +6,128 @@ const jwt = require("jsonwebtoken");
 const conexionMail = require("../services/nodemailer.service");
 
 var controller = {
-  registerUser: async function (req, res) {
-    const { email, clave, nombre_completo, telefono } = req.body;
 
-    try {
-      if (!email || !clave || !nombre_completo || !telefono) {
-        return res
-          .status(400)
-          .json({ message: "Todos los campos son requeridos" });
-      }
+    registerUser: async function (req, res) {
+        const { email, clave, nombre_completo, telefono } = req.body;
 
-      const usuarioExistente = await pool.query(
-        "SELECT * FROM users WHERE email = $1",
-        [email],
-      );
-      if (usuarioExistente.rows.length > 0) {
-        return res.status(400).json({ message: "El usuario ya existe" });
-      }
-      const username = email.split("@")[0];
-      const largoClaveHash = 14;
-      const claveHash = await bcrypt.hash(clave, largoClaveHash);
+        try {
+            if (!email || !clave || !nombre_completo || !telefono) {
+                return res
+                    .status(400)
+                    .json({ message: "Todos los campos son requeridos" });
+            }
 
-      const nuevoUsuario = await pool.query(
-        "INSERT INTO users (email, clave, nombre_completo, telefono, username) VALUES ($1, $2, $3, $4, $5) RETURNING *",
-        [email, claveHash, nombre_completo, telefono, username],
-      );
+            const usuarioExistente = await pool.query(
+                "SELECT * FROM users WHERE email = $1",
+                [email],
+            );
+            if (usuarioExistente.rows.length > 0) {
+                return res.status(400).json({ message: "El usuario ya existe" });
+            }
+            const username = email.split("@")[0];
+            const largoClaveHash = 14;
+            const claveHash = await bcrypt.hash(clave, largoClaveHash);
 
-      const token = jwt.sign(
-        { id: nuevoUsuario.rows[0].id },
-        process.env.JWT_SECRET,
-        { expiresIn: process.env.JWT_EXPIRES_IN },
-      );
+            const nuevoUsuario = await pool.query(
+                "INSERT INTO users (email, clave, nombre_completo, telefono, username) VALUES ($1, $2, $3, $4, $5) RETURNING *",
+                [email, claveHash, nombre_completo, telefono, username],
+            );
 
-      res.cookie("token", token, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "strict",
-        maxAge: 24 * 60 * 60 * 1000,
-      });
+            const token = jwt.sign(
+                { id: nuevoUsuario.rows[0].id },
+                process.env.JWT_SECRET,
+                { expiresIn: process.env.JWT_EXPIRES_IN },
+            );
 
-      return res.status(201).json({
-        message: "Usuario registrado exitosamente",
-        user: {
-          id: nuevoUsuario.rows[0].id,
-          nombre: nuevoUsuario.rows[0].nombre,
-          email: nuevoUsuario.rows[0].email,
-        },
-      });
-    } catch (error) {
-      console.error("Error en registerUser:", error);
-      return res.status(500).json({ message: "Error interno del servidor" });
-    }
-  },
+            res.cookie("token", token, {
+                httpOnly: true,
+                secure: process.env.NODE_ENV === "production",
+                sameSite: "strict",
+                maxAge: 24 * 60 * 60 * 1000,
+            });
 
-  logUser: async function (req, res) {
-    const { email, clave } = req.body;
+            return res.status(201).json({
+                message: "Usuario registrado exitosamente",
+                user: {
+                    id: nuevoUsuario.rows[0].id,
+                    nombre: nuevoUsuario.rows[0].nombre,
+                    email: nuevoUsuario.rows[0].email,
+                },
+            });
+        } catch (error) {
+            console.error("Error en registerUser:", error);
+            return res.status(500).json({ message: "Error interno del servidor" });
+        }
+    },
 
-    if (!email || !clave) {
-      return res.status(400).json({ message: "Email y clave son requeridos" });
-    }
+    logUser: async function (req, res) {
+        const { email, clave } = req.body;
 
-    try {
-      const usuario = await pool.query("SELECT * FROM users WHERE email = $1", [
-        email,
-      ]);
-      if (usuario.rows.length === 0) {
-        return res.status(400).json({ message: "Usuario no encontrado" });
-      } else {
-        const claveValidada = await bcrypt.compare(
-          clave,
-          usuario.rows[0].clave,
-        );
-        if (!claveValidada) {
-          return res.status(400).json({ message: "Clave incorrecta" });
+        if (!email || !clave) {
+            return res.status(400).json({ message: "Email y clave son requeridos" });
         }
 
-        const token = jwt.sign(
-          { id: usuario.rows[0].id },
-          process.env.JWT_SECRET,
-          { expiresIn: process.env.JWT_EXPIRES_IN },
-        );
+        try {
+            const usuario = await pool.query("SELECT * FROM users WHERE email = $1", [
+                email,
+            ]);
+            if (usuario.rows.length === 0) {
+                return res.status(400).json({ message: "Usuario no encontrado" });
+            } else {
+                const claveValidada = await bcrypt.compare(
+                    clave,
+                    usuario.rows[0].clave,
+                );
+                if (!claveValidada) {
+                    return res.status(400).json({ message: "Clave incorrecta" });
+                }
 
-        res.cookie("token", token, {
-          httpOnly: true,
-          secure: process.env.NODE_ENV === "production",
-          sameSite: "strict",
-          maxAge: 24 * 60 * 60 * 1000,
-        });
-        return res.json({
-          message: "Login exitoso",
-          user: {
-            id: usuario.rows[0].id,
-            nombre: usuario.rows[0].nombre,
-            email: usuario.rows[0].email,
-          },
-        });
-      }
-    } catch (error) {
-      console.error("Error en logUser:", error);
-      return res.status(500).json({ message: "Error interno del servidor" });
-    }
-  },
+                const token = jwt.sign(
+                    { id: usuario.rows[0].id },
+                    process.env.JWT_SECRET,
+                    { expiresIn: process.env.JWT_EXPIRES_IN },
+                );
+
+                res.cookie("token", token, {
+                    httpOnly: true,
+                    secure: process.env.NODE_ENV === "production",
+                    sameSite: "strict",
+                    maxAge: 24 * 60 * 60 * 1000,
+                });
+                return res.json({
+                    message: "Login exitoso",
+                    user: {
+                        id: usuario.rows[0].id,
+                        nombre: usuario.rows[0].nombre,
+                        email: usuario.rows[0].email,
+                        token: token,
+                    },
+                });
+            }
+        } catch (error) {
+            console.error("Error en logUser:", error);
+            return res.status(500).json({ message: "Error interno del servidor" });
+        }
+    },
+
+
+    getUser: async function (req, res) {
+
+        const userId = req.userId;
+
+        try {
+            const usuario = await pool.query("SELECT id, email, nombre_completo FROM users WHERE id = $1", [
+                userId,
+            ]);
+            if (usuario.rows.length === 0) {
+                return res.status(404).json({ message: "Usuario no encontrado" });
+            }
+            return res.json({ user: usuario.rows[0] });
+        } catch (error) {
+            console.error("Error en getUser:", error);
+            return res.status(500).json({ message: "Error interno del servidor" });
+        }
+    },
 };
 
 module.exports = controller;

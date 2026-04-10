@@ -9,7 +9,7 @@ router.post('/createUser', usersController.registerUser);
  router.post('/logUser', usersController.logUser);
 // router.post('/verifyPass', auth, usersController.verifyPassword)
 // router.post('/logout', auth, usersController.logoutUser);
-// router.get('/user', auth, usersController.getUser);
+ router.get('/user', auth, usersController.getUser);
 // router.delete('/deleteUser', usersController.deleteUser);
 // router.put('/updateUser', usersController.updateUser)
 // router.put('/cambioPass', auth,usersController.cambioPass)
