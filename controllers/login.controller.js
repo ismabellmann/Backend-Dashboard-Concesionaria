@@ -56,7 +56,7 @@ var controller = {
                     return res.status(400).json({ message: 'Clave incorrecta' });
                 }
 
-                const token = jwt.sign({ id: usuario.rows[0].id }, process.env.JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
+                const token = jwt.sign({ id: usuario.rows[0].id }, process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRES_IN });
 
                 res.cookie('token', token, {
                     httpOnly: true,
