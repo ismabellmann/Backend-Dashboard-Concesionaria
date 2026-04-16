@@ -8,15 +8,24 @@ var os = require('os');
 const cors = require('cors') //cors
 const cookieParser = require('cookie-parser');
 
-var bodyParser = require('body-parser');
+const bodyParser = require('body-parser');
 
 
 const ip = os.networkInterfaces();
 const localIp = ip.Ethernet.find((iface) => iface.family === "IPv4").address;
 
 
+
+
+// parse application/x-www-form-urlencoded
+app.use(bodyParser.urlencoded())
+
+// parse application/json
+app.use(bodyParser.json())
+
+
  app.use(
-    (express.json()),
+    
     (cookieParser()),
     
     cors({
@@ -37,5 +46,7 @@ app.get("/", (req, res) =>{
 
 
 const login_routes = require('./routes/login.route');
+const autos_routes = require('./routes/vehiculos.route');
 
-app.use('/api/login', login_routes);
+app.use('/api/auth', login_routes);
+app.use('/api/inv', autos_routes);

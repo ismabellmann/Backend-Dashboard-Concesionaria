@@ -128,6 +128,31 @@ var controller = {
             return res.status(500).json({ message: "Error interno del servidor" });
         }
     },
+
+
+    updateUser: async function (req, res) {
+        const userId = req.userId;
+        const { nombre_completo, telefono, nombre_consecionaria } = req.body;
+
+        try {
+            const usuario = await pool.query("SELECT id_usuarios FROM users WHERE id = $1", [
+                userId,
+            ]);
+            if (usuario.rows.length === 0) {
+                return res.status(404).json({ message: "Usuario no encontrado" });
+            }
+
+            await pool.query(
+                "UPDATE users SET nombre_completo = $1, telefono = $2, nombre_consecionaria = $3 WHERE id = $4",
+                [nombre_completo, telefono, nombre_consecionaria, userId],
+            );
+
+            return res.json({ message: "Usuario actualizado exitosamente" });
+        } catch (error) {
+            console.error("Error en updateUser:", error);
+            return res.status(500).json({ message: "Error interno del servidor" });
+        }
+    },
 };
 
 module.exports = controller;
