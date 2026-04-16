@@ -1,9 +1,8 @@
 const jwt = require("jsonwebtoken");
 
 function authMiddleware(req, res, next) {
-  console.log("cookies:", req.cookies);
-
-  const token = req.cookies?.token;
+  const token =
+    req.cookies?.token || req.headers.authorization?.replace("Bearer ", "");
 
   if (!token) {
     return res.status(401).json({ error: "No autorizado - token faltante" });
