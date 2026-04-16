@@ -110,11 +110,11 @@ var controller = {
   },
 
   getUser: async function (req, res) {
-    const userId = req.uusario.id;
+    const userId = req.usuario.id;
 
     try {
       const usuario = await pool.query(
-        "SELECT id, email, nombre_completo FROM users WHERE id = $1",
+        "SELECT id_usuarios, email, nombre_completo, nombre_consecionaria, telefono FROM users WHERE id_usuarios = $1",
         [userId],
       );
       if (usuario.rows.length === 0) {
@@ -128,12 +128,12 @@ var controller = {
   },
 
   updateUser: async function (req, res) {
-    const userId = req.userId;
+    const userId = req.usuario.id;
     const { nombre_completo, telefono, nombre_consecionaria } = req.body;
 
     try {
       const usuario = await pool.query(
-        "SELECT id_usuarios FROM users WHERE id = $1",
+        "SELECT id_usuarios FROM users WHERE id_usuarios = $1",
         [userId],
       );
       if (usuario.rows.length === 0) {
@@ -141,7 +141,7 @@ var controller = {
       }
 
       await pool.query(
-        "UPDATE users SET nombre_completo = $1, telefono = $2, nombre_consecionaria = $3 WHERE id = $4",
+        "UPDATE users SET nombre_completo = $1, telefono = $2, nombre_consecionaria = $3 WHERE id_usuarios = $4",
         [nombre_completo, telefono, nombre_consecionaria, userId],
       );
 
