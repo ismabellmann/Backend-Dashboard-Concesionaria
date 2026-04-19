@@ -10,8 +10,25 @@ const cookieParser = require("cookie-parser");
 
 const bodyParser = require("body-parser");
 
-const ip = os.networkInterfaces();
-const localIp = ip.Ethernet.find((iface) => iface.family === "IPv4").address;
+const networkInterfaces = os.networkInterfaces();
+
+let localIp = '127.0.0.1';
+const platform = os.platform();
+
+for (const [interfaceName, addresses] of Object.entries(networkInterfaces)) {
+  const isLinux = platform === 'linux';
+  const isWindows = platform === 'win32';
+
+  if (isLinux && interfaceName.startsWith('en') || isWindows && interfaceName.includes('Ethernet') || isWindows && interfaceName.includes('Wi-Fi')) {
+    const ipv4 = addresses.find((addr) => addr.family === 'IPv4' && !addr.internal);
+    if (ipv4) {
+      localIp = ipv4.address;
+      break;
+    }
+  }
+}
+
+console.log(`Local IP: ${localIp}`);
 
 // parse application/x-www-form-urlencoded
 app.use(bodyParser.urlencoded());
@@ -22,7 +39,7 @@ app.use(bodyParser.json());
 app.use(
   cookieParser(),
   cors({
-    allowedHeaders: ["authorization", "Content-Type", "x-requested-with"],
+    allowedHeaders: ["authorization", "Content-Type", "x-requested-with"],  
     exposedHeaders: ["authorization"],
     origin: "*",
     methods: "GET,HEAD,PUT,PATCH,POST,DELETE",
