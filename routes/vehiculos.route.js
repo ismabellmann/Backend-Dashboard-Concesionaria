@@ -9,7 +9,7 @@ router.post('/registroVehiculo',auth,  vehiculosController.registroVehiculo);
 router.get('/getAuto', auth, vehiculosController.getAuto);
 router.put('/actualizoVehiculo', auth, vehiculosController.updateAuto)
 router.get('/getTodosAutos', auth, vehiculosController.getTodosAutos);
-
+//router.put('/valorDolar', auth, vehiculosController.valorDolar)
 
 
 module.exports = router;

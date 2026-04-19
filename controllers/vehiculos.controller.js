@@ -7,13 +7,13 @@ const jwt = require("jsonwebtoken");
 var controller = {
 
     registroVehiculo: async function (req, res) {
-        const { id_contacto, fabricante, modelo, color, tipo_caja, precio_info, precio_vidriera, precio_cliente, patente, tipo_combustible, tipo_consecion, kilometros, anio_fabricacion } = req.body;
-
+        const { id_contacto, fabricante, modelo, color, tipo_caja, precio_info, precio_vidriera, precio_cliente, patente, tipo_combustible, tipo_consecion, kilometros, anio_fabricacion, tipos_precios } = req.body;
+            //tipos precios 0 para USD y 1 para ARS, se guarda el valor del dolar en la tabla vehiculos para no tener que hacer la conversion cada vez que se consulta el valor del dolar, y asi evitar problemas de rendimiento
         try {
             const result = await pool.query(
-                `INSERT INTO vehiculos (id_contacto, fabricante, modelo, color, tipo_caja, precio_info, precio_vidriera, precio_cliente, patente, tipo_combustible, tipo_consecion, kilometros, anio_fabricacion, id_usuario) 
-                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) RETURNING *`,
-                [id_contacto, fabricante, modelo, color, tipo_caja, precio_info, precio_vidriera, precio_cliente, patente, tipo_combustible, tipo_consecion, kilometros, anio_fabricacion, req.usuario.id]
+                `INSERT INTO vehiculos (id_contacto, fabricante, modelo, color, tipo_caja, precio_info, precio_vidriera, precio_cliente, patente, tipo_combustible, tipo_consecion, kilometros, anio_fabricacion, id_usuario, tipos_precios) 
+                VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15) RETURNING *`,
+                [id_contacto, fabricante, modelo, color, tipo_caja, precio_info, precio_vidriera, precio_cliente, patente, tipo_combustible, tipo_consecion, kilometros, anio_fabricacion, req.usuario.id, tipos_precios]
             );
             res.status(201).json(result.rows[0]);
         } catch (error) {
@@ -68,6 +68,12 @@ var controller = {
             res.status(500).json({ message: "Error al obtener los vehículos" });
         }
     },
+
+
+    precioDolar: async function (req,res) {
+        const { valor_dolar } = req.body;
+        
+    }
 
     };
 
