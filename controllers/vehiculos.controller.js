@@ -70,6 +70,36 @@ var controller = {
     },
 
 
+    registroMultiplesVehiculos: async function (req, res) {
+        const { vehiculos } = req.body;
+        if (!vehiculos || !Array.isArray(vehiculos) || vehiculos.length === 0) {
+            return res.status(400).json({ message: "Se requiere un array de vehículos" });
+        }
+        try {
+            const inserted = [];
+            const errors = [];
+            for (let i = 0; i < vehiculos.length; i++) {
+                const v = vehiculos[i];
+                const { id_contacto, fabricante, modelo, color, tipo_caja, precio_info, precio_vidriera, precio_cliente, patente, tipo_combustible, tipo_consecion, kilometros, anio_fabricacion, tipos_precios, activo } = v;
+                try {
+                    const result = await pool.query(
+                        `INSERT INTO vehiculos (id_contacto, fabricante, modelo, color, tipo_caja, precio_info, precio_vidriera, precio_cliente, patente, tipo_combustible, tipo_consecion, kilometros, anio_fabricacion, id_usuario, tipos_precios, activo) 
+                        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16) RETURNING *`,
+                        [id_contacto, fabricante, modelo, color, tipo_caja, precio_info, precio_vidriera, precio_cliente, patente, tipo_combustible, tipo_consecion, kilometros, anio_fabricacion, req.usuario.id, tipos_precios, activo || 's']
+                    );
+                    inserted.push(result.rows[0]);
+                } catch (err) {
+                    errors.push({ index: i, error: err.message });
+                }
+            }
+            res.status(201).json({ inserted, errors });
+        } catch (error) {
+            console.error("Error al registrar múltiples vehículos:", error);
+            res.status(500).json({ message: "Error al registrar múltiples vehículos" });
+        }
+    },
+
+
     precioDolar: async function (req,res) {
         const { valor_dolar } = req.body;
         
