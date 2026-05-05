@@ -1,5 +1,6 @@
 const express = require("express");
 const app = express();
+const path = require("path");
 
 //carga de archivo dotenv, y libreria os para obtener ip y puerto
 require("dotenv").config();
@@ -9,6 +10,9 @@ const cors = require("cors"); //cors
 const cookieParser = require("cookie-parser");
 
 const bodyParser = require("body-parser");
+
+// Serve static files from uploads directory
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 const networkInterfaces = os.networkInterfaces();
 

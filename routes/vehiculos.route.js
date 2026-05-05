@@ -11,6 +11,8 @@ router.put('/actualizoVehiculo', auth, vehiculosController.updateAuto)
 router.get('/getTodosAutos', auth, vehiculosController.getTodosAutos);
 //router.put('/valorDolar', auth, vehiculosController.valorDolar)
 router.post('/regisroMasivoAutos', auth, vehiculosController.registroMultiplesVehiculos)
+router.post('/vehiculo/imagenes', auth, vehiculosController.uploadImagenes);
+router.get('/vehiculo/:id/imagenes', auth, vehiculosController.getImagenes);
 
 
 module.exports = router;

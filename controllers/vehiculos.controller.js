@@ -3,6 +3,44 @@
 var pool = require("../services/postgresconfig.service");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
+const multer = require("multer");
+const path = require("path");
+const fs = require("fs");
+
+// Configure multer for file uploads
+const storage = multer.diskStorage({
+    destination: function (req, file, cb) {
+        const uploadPath = path.join(__dirname, '../uploads/vehiculos');
+        if (!fs.existsSync(uploadPath)) {
+            fs.mkdirSync(uploadPath, { recursive: true });
+        }
+        cb(null, uploadPath);
+    },
+    filename: function (req, res, cb) {
+        const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+        const ext = path.extname(res.originalname);
+        cb(null, 'vehiculo-' + req.body.id_vehiculo + '-' + uniqueSuffix + ext);
+    }
+});
+
+const upload = multer({
+    storage: storage,
+    limits: {
+        fileSize: 5 * 1024 * 1024, // 5MB
+        files: 20 // Max 20 files
+    },
+    fileFilter: function (req, file, cb) {
+        const allowedTypes = /jpeg|jpg|png/;
+        const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase());
+        const mimetype = allowedTypes.test(file.mimetype);
+
+        if (mimetype && extname) {
+            return cb(null, true);
+        } else {
+            cb(new Error('Solo se permiten archivos JPG, JPEG y PNG'));
+        }
+    }
+});
 
 var controller = {
 
@@ -103,6 +141,74 @@ var controller = {
     precioDolar: async function (req,res) {
         const { valor_dolar } = req.body;
         
+    },
+
+    uploadImagenes: async function (req, res) {
+        const uploadMiddleware = upload.array('imagenes', 20);
+        
+        uploadMiddleware(req, res, async function (err) {
+            if (err instanceof multer.MulterError) {
+                return res.status(400).json({ message: err.message });
+            } else if (err) {
+                return res.status(400).json({ message: err.message });
+            }
+
+            const { id_vehiculo } = req.body;
+            
+            if (!id_vehiculo) {
+                return res.status(400).json({ message: "id_vehiculo es requerido" });
+            }
+
+            if (!req.files || req.files.length === 0) {
+                return res.status(400).json({ message: "No se han subido imágenes" });
+            }
+
+            try {
+                const baseUrl = `${req.protocol}://${req.get('host')}`;
+                const imagenes = req.files.map(file => {
+                    return `${baseUrl}/uploads/vehiculos/${file.filename}`;
+                });
+
+                const result = await pool.query(
+                    "UPDATE vehiculos SET imagenes = $1 WHERE id_vehiculo = $2 AND id_usuario = $3 RETURNING imagenes",
+                    [JSON.stringify(imagenes), id_vehiculo, req.usuario.id]
+                );
+
+                if (result.rows.length === 0) {
+                    return res.status(404).json({ message: "Vehículo no encontrado" });
+                }
+
+                res.status(200).json({
+                    message: "Imágenes subidas exitosamente",
+                    imagenes: imagenes,
+                    count: imagenes.length
+                });
+            } catch (error) {
+                console.error("Error al subir imágenes:", error);
+                res.status(500).json({ message: "Error al subir imágenes" });
+            }
+        });
+    },
+
+    getImagenes: async function (req, res) {
+        const { id } = req.params;
+        
+        try {
+            const result = await pool.query(
+                "SELECT imagenes FROM vehiculos WHERE id_vehiculo = $1 AND id_usuario = $2",
+                [id, req.usuario.id]
+            );
+
+            if (result.rows.length === 0) {
+                return res.status(404).json({ message: "Vehículo no encontrado" });
+            }
+
+            const imagenes = result.rows[0].imagenes || [];
+            res.status(200).json({ imagenes: imagenes });
+        } catch (error) {
+            console.error("Error al obtener imágenes:", error);
+            res.status(500).json({ message: "Error al obtener imágenes" });
+        }
     }
 
     };
