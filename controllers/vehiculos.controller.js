@@ -165,9 +165,17 @@ var controller = {
 
             try {
                 const baseUrl = `${req.protocol}://${req.get('host')}`;
+                
                 const imagenes = req.files.map(file => {
                     return `${baseUrl}/uploads/vehiculos/${file.filename}`;
                 });
+
+                for (const file of req.files) {
+                    await pool.query(
+                        "INSERT INTO imagenes_vehiculos (id_vehiculo, id_usuario, nombre_imagen) VALUES ($1, $2, $3)",
+                        [id_vehiculo, req.usuario.id, file.filename]
+                    );
+                }
 
                 const result = await pool.query(
                     "UPDATE vehiculos SET imagenes = $1 WHERE id_vehiculo = $2 AND id_usuario = $3 RETURNING imagenes",
@@ -208,6 +216,54 @@ var controller = {
         } catch (error) {
             console.error("Error al obtener imágenes:", error);
             res.status(500).json({ message: "Error al obtener imágenes" });
+        }
+    },
+
+    deleteImagen: async function (req, res) {
+        const { id_foto } = req.params;
+        
+        try {
+            const result = await pool.query(
+                "DELETE FROM imagenes_vehiculos WHERE nombre_imagen = $1 AND id_usuario = $2 RETURNING nombre_imagen, id_vehiculo",
+                [id_foto, req.usuario.id]
+            );
+
+            if (result.rows.length === 0) {
+                return res.status(404).json({ message: "Imagen no encontrada" });
+            }
+
+            const { nombre_imagen, id_vehiculo } = result.rows[0];
+
+            const fs = require('fs');
+            const path = require('path');
+            const imagePath = path.join(__dirname, '../uploads/vehiculos', nombre_imagen);
+            
+            if (fs.existsSync(imagePath)) {
+                fs.unlinkSync(imagePath);
+            }
+
+            const baseUrl = `${req.protocol}://${req.get('host')}`;
+            const imagenUrl = `${baseUrl}/uploads/vehiculos/${nombre_imagen}`;
+            
+            const vehiculoResult = await pool.query(
+                "SELECT imagenes FROM vehiculos WHERE id_vehiculo = $1 AND id_usuario = $2",
+                [id_vehiculo, req.usuario.id]
+            );
+
+            if (vehiculoResult.rows.length > 0) {
+                let imagenes = vehiculoResult.rows[0].imagenes || [];
+                imagenes = imagenes.filter(img => img !== imagenUrl);
+                
+                await pool.query(
+                    "UPDATE vehiculos SET imagenes = $1 WHERE id_vehiculo = $2 AND id_usuario = $3",
+                    [JSON.stringify(imagenes), id_vehiculo, req.usuario.id]
+                );
+            }
+
+            res.status(200).json({ message: "Imagen eliminada exitosamente" });
+        } catch (error) {
+            console.error("Error al eliminar imagen:", error);
+            res.status(500).json({ message: "Error al eliminar imagen" });
         }
     }
 

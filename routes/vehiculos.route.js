@@ -13,6 +13,7 @@ router.get('/getTodosAutos', auth, vehiculosController.getTodosAutos);
 router.post('/regisroMasivoAutos', auth, vehiculosController.registroMultiplesVehiculos)
 router.post('/vehiculo/imagenes', auth, vehiculosController.uploadImagenes);
 router.get('/vehiculo/:id/imagenes', auth, vehiculosController.getImagenes);
+router.delete('/vehiculo/imagenes/:id_foto', auth, vehiculosController.deleteImagen);
 
 
 module.exports = router;
