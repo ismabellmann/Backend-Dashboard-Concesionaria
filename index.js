@@ -61,7 +61,9 @@ app.get("/", (req, res) => {
 const login_routes = require("./routes/login.route");
 const autos_routes = require("./routes/vehiculos.route");
 const contactos_routes = require("./routes/contactos.route");
+const notas_routes = require("./routes/notas.route");
 
 app.use("/api/auth", login_routes);
 app.use("/api/inv", autos_routes);
 app.use("/api/ct", contactos_routes);
+app.use("/api/notes", notas_routes);

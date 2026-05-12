@@ -4,6 +4,7 @@ var pool = require("../services/postgresconfig.service");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 const conexionMail = require("../services/nodemailer.service");
+const { normalizeDate } = require("../utils/date");
 
 var controller = {
   registroContacto: async function (req, res) {
@@ -28,7 +29,7 @@ var controller = {
           email,
           telefono,
           cuil,
-          fecha_nac,
+          normalizeDate(fecha_nac),
           estado_contacto,
           id_usuario,
           intencion,
@@ -80,7 +81,7 @@ var controller = {
           email,
           telefono,
           cuil,
-          fecha_nac,
+          normalizeDate(fecha_nac),
           estado_contacto,
           id_contacto,
           id_usuario,
@@ -130,20 +131,28 @@ var controller = {
           cuil,
           fecha_nac,
           intencion,
-          tipo_venta,
         } = c;
         try {
+          if (cuil) {
+            const existing = await pool.query(
+              "SELECT id_contacto FROM contactos WHERE cuil = $1 AND id_usuario = $2 LIMIT 1",
+              [cuil, req.usuario.id]
+            );
+            if (existing.rows.length > 0) {
+              errors.push({ index: i, error: `El CUIL ${cuil} ya existe (contacto duplicado)` });
+              continue;
+            }
+          }
           const result = await pool.query(
-            `INSERT INTO contactos (nombre_completo, email, telefono, cuil, fecha_nac, intencion, tipo_venta, id_usuario)
-                        VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
+            `INSERT INTO contactos (nombre_completo, email, telefono, cuil, fecha_nac, intencion, id_usuario)
+                        VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
             [
               nombre_completo,
               email,
               telefono,
               cuil,
-              fecha_nac,
-              intencion || "ninguna",
-              tipo_venta,
+               normalizeDate(fecha_nac),
+               intencion || "ninguna",
               req.usuario.id,
             ],
           );

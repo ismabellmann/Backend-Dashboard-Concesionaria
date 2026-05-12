@@ -118,12 +118,35 @@ var controller = {
             const errors = [];
             for (let i = 0; i < vehiculos.length; i++) {
                 const v = vehiculos[i];
-                const { id_contacto, fabricante, modelo, color, tipo_caja, precio_info, precio_vidriera, precio_cliente, patente, tipo_combustible, tipo_consecion, kilometros, anio_fabricacion, tipos_precios, activo } = v;
+                const { id_contacto, fabricante, modelo, color, tipo_caja, precio_info, precio_vidriera, precio_cliente, patente, tipo_combustible, tipo_consecion, kilometros, anio_fabricacion, tipos_precios, activo, cuil } = v;
                 try {
+                    if (patente) {
+                        const existing = await pool.query(
+                            "SELECT id_vehiculo FROM vehiculos WHERE patente = $1 AND id_usuario = $2 LIMIT 1",
+                            [patente, req.usuario.id]
+                        );
+                        if (existing.rows.length > 0) {
+                            errors.push({ index: i, error: `La patente ${patente} ya existe (vehículo duplicado)` });
+                            continue;
+                        }
+                    }
+                    let resolvedContactId = id_contacto;
+                    if (cuil) {
+                        const contact = await pool.query(
+                            "SELECT id_contacto FROM contactos WHERE cuil = $1 AND id_usuario = $2 LIMIT 1",
+                            [cuil, req.usuario.id]
+                        );
+                        if (contact.rows.length > 0) {
+                            resolvedContactId = contact.rows[0].id_contacto;
+                        } else {
+                            errors.push({ index: i, error: `No se encontró un contacto con CUIL ${cuil}` });
+                            continue;
+                        }
+                    }
                     const result = await pool.query(
                         `INSERT INTO vehiculos (id_contacto, fabricante, modelo, color, tipo_caja, precio_info, precio_vidriera, precio_cliente, patente, tipo_combustible, tipo_consecion, kilometros, anio_fabricacion, id_usuario, tipos_precios, activo) 
                         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16) RETURNING *`,
-                        [id_contacto, fabricante, modelo, color, tipo_caja, precio_info, precio_vidriera, precio_cliente, patente, tipo_combustible, tipo_consecion, kilometros, anio_fabricacion, req.usuario.id, tipos_precios, activo || 's']
+                        [resolvedContactId, fabricante, modelo, color, tipo_caja, precio_info, precio_vidriera, precio_cliente, patente, tipo_combustible, tipo_consecion, kilometros, anio_fabricacion, req.usuario.id, tipos_precios, activo || 's']
                     );
                     inserted.push(result.rows[0]);
                 } catch (err) {
