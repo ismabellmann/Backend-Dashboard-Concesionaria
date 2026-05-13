@@ -12,19 +12,25 @@ const cookieParser = require("cookie-parser");
 const bodyParser = require("body-parser");
 
 // Serve static files from uploads directory
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
 const networkInterfaces = os.networkInterfaces();
 
-let localIp = '127.0.0.1';
+let localIp = "127.0.0.1";
 const platform = os.platform();
 
 for (const [interfaceName, addresses] of Object.entries(networkInterfaces)) {
-  const isLinux = platform === 'linux';
-  const isWindows = platform === 'win32';
+  const isLinux = platform === "linux";
+  const isWindows = platform === "win32";
 
-  if (isLinux && interfaceName.startsWith('en') || isWindows && interfaceName.includes('Ethernet') || isWindows && interfaceName.includes('Wi-Fi')) {
-    const ipv4 = addresses.find((addr) => addr.family === 'IPv4' && !addr.internal);
+  if (
+    (isLinux && interfaceName.startsWith("en")) ||
+    (isWindows && interfaceName.includes("Ethernet")) ||
+    (isWindows && interfaceName.includes("Wi-Fi"))
+  ) {
+    const ipv4 = addresses.find(
+      (addr) => addr.family === "IPv4" && !addr.internal,
+    );
     if (ipv4) {
       localIp = ipv4.address;
       break;
@@ -43,7 +49,7 @@ app.use(bodyParser.json());
 app.use(
   cookieParser(),
   cors({
-    allowedHeaders: ["authorization", "Content-Type", "x-requested-with"],  
+    allowedHeaders: ["authorization", "Content-Type", "x-requested-with"],
     exposedHeaders: ["authorization"],
     origin: "*",
     methods: "GET,HEAD,PUT,PATCH,POST,DELETE",
@@ -62,6 +68,7 @@ const login_routes = require("./routes/login.route");
 const autos_routes = require("./routes/vehiculos.route");
 const contactos_routes = require("./routes/contactos.route");
 const notas_routes = require("./routes/notas.route");
+const consignaciones = require("./routes/consignaciones.route");
 
 app.use("/api/auth", login_routes);
 app.use("/api/inv", autos_routes);
