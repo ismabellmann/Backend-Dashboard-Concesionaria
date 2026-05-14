@@ -300,6 +300,23 @@ var controller = {
           return `${baseUrl}/uploads/vehiculos/${file.filename}`;
         });
 
+        const oldImages = await pool.query(
+          "SELECT nombre_imagen FROM imagenes_vehiculos WHERE id_vehiculo = $1 AND id_usuario = $2",
+          [id_vehiculo, req.usuario.id],
+        );
+
+        for (const row of oldImages.rows) {
+          const oldPath = path.join(__dirname, "../uploads/vehiculos", row.nombre_imagen);
+          if (fs.existsSync(oldPath)) {
+            fs.unlinkSync(oldPath);
+          }
+        }
+
+        await pool.query(
+          "DELETE FROM imagenes_vehiculos WHERE id_vehiculo = $1 AND id_usuario = $2",
+          [id_vehiculo, req.usuario.id],
+        );
+
         for (const file of req.files) {
           await pool.query(
             "INSERT INTO imagenes_vehiculos (id_vehiculo, id_usuario, nombre_imagen) VALUES ($1, $2, $3)",
@@ -364,8 +381,6 @@ var controller = {
 
       const { nombre_imagen, id_vehiculo } = result.rows[0];
 
-      const fs = require("fs");
-      const path = require("path");
       const imagePath = path.join(
         __dirname,
         "../uploads/vehiculos",
