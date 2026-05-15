@@ -13,7 +13,9 @@ router.get('/getTodosAutos', auth, vehiculosController.getTodosAutos);
 router.post('/regisroMasivoAutos', auth, vehiculosController.registroMultiplesVehiculos)
 router.post('/vehiculo/imagenes', auth, vehiculosController.uploadImagenes);
 router.get('/vehiculo/:id/imagenes', auth, vehiculosController.getImagenes);
-router.delete('/vehiculo/imagenes/:id_foto', auth, vehiculosController.deleteImagen);
+router.delete('/vehiculo/:id_vehiculo/imagenes/:id_foto', auth, vehiculosController.deleteImagen);
+router.post('/vehiculo/:id_vehiculo/imagenes/delete-multiple', auth, vehiculosController.deleteMultipleImagenes);
+router.put('/vehiculo/:id_vehiculo/imagenes/:id_foto/default', auth, vehiculosController.setDefaultImagen);
 
 
 module.exports = router;
