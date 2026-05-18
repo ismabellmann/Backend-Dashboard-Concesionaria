@@ -64,6 +64,11 @@ var controller = {
                 [id_usuario, finalContactId, finalVehicleId, contenido_nota]
             );
 
+            await pool.query(
+                "INSERT INTO mov_notas (id_notas, id_usuario, contenido_anterior, contenido_nuevo, fecha_cambio) VALUES ($1, $2, $3, $4, CURRENT_TIMESTAMP)",
+                [result.rows[0].id_nota, id_usuario, '', contenido_nota]
+            );
+
             res.status(201).json(result.rows[0]);
         } catch (error) {
             console.error("Error al registrar la nota:", error);
@@ -155,6 +160,11 @@ var controller = {
                 `INSERT INTO notas_agregadas (id_notas, id_usuarios, contenido_nota)
                  VALUES ($1, $2, $3) RETURNING *`,
                 [id_nota, id_usuario, contenido_nota]
+            );
+
+            await pool.query(
+                "INSERT INTO mov_notas (id_notas, id_usuario, contenido_anterior, contenido_nuevo, fecha_cambio) VALUES ($1, $2, $3, $4, CURRENT_TIMESTAMP)",
+                [id_nota, id_usuario, '', contenido_nota]
             );
 
             const updated = await pool.query(
@@ -252,10 +262,10 @@ var controller = {
 
         try {
             const result = await pool.query(
-                "SELECT na.* FROM notas_agregadas na " +
-                "JOIN notas n ON n.id_nota = na.id_notas " +
-                "WHERE na.id_notas = $1 AND n.id_usuario = $2 " +
-                "ORDER BY na.fecha_creacion ASC",
+                `SELECT na.* FROM notas_agregadas na 
+                JOIN notas n ON n.id_nota = na.id_notas 
+                WHERE na.id_notas = $1 AND n.id_usuario = $2 
+                ORDER BY na.fecha_creacion ASC`,
                 [id_nota, req.usuario.id]
             );
 
@@ -263,6 +273,65 @@ var controller = {
         } catch (error) {
             console.error("Error al obtener subnotas:", error);
             res.status(500).json({ message: "Error al obtener subnotas" });
+        }
+    },
+
+    updateNotasAgregadas: async function (req, res) {
+        const { id_agregados, contenido_nota } = req.body;
+        const id_usuario = req.usuario.id;
+
+        try {
+            if (!contenido_nota || contenido_nota.trim() === '') {
+                return res.status(400).json({ message: "El contenido de la nota es requerido" });
+            }
+
+            const existing = await pool.query(
+                "SELECT na.* FROM notas_agregadas na " +
+                "JOIN notas n ON n.id_nota = na.id_notas " +
+                "WHERE na.id_agregados = $1 AND n.id_usuario = $2",
+                [id_agregados, id_usuario]
+            );
+
+            if (existing.rows.length === 0) {
+                return res.status(404).json({ message: "Nota agregada no encontrada" });
+            }
+
+            const oldContent = existing.rows[0].contenido_nota;
+
+            const result = await pool.query(
+                "UPDATE notas_agregadas SET contenido_nota = $1, fecha_modificacion = CURRENT_DATE WHERE id_agregados = $2 RETURNING *",
+                [contenido_nota, id_agregados]
+            );
+
+            await pool.query(
+                "INSERT INTO mov_notas (id_notas, id_usuario, contenido_anterior, contenido_nuevo, fecha_cambio) VALUES ($1, $2, $3, $4, CURRENT_TIMESTAMP)",
+                [existing.rows[0].id_notas, id_usuario, oldContent, contenido_nota]
+            );
+
+            res.status(200).json(result.rows[0]);
+        } catch (error) {
+            console.error("Error al actualizar la nota agregada:", error);
+            res.status(500).json({ message: "Error al actualizar la nota agregada" });
+        }
+    },
+
+    getMovNotas: async function (req, res) {
+        const { id_notas } = req.query;
+
+        try {
+            const result = await pool.query(
+                "SELECT mn.*, u.nombre_usuario FROM mov_notas mn " +
+                "JOIN users u ON u.id_usuarios = mn.id_usuario " +
+                "JOIN notas n ON n.id_nota = mn.id_notas " +
+                "WHERE mn.id_notas = $1 AND n.id_usuario = $2 " +
+                "ORDER BY mn.fecha_cambio ASC",
+                [id_notas, req.usuario.id]
+            );
+
+            res.status(200).json(result.rows);
+        } catch (error) {
+            console.error("Error al obtener movimientos de notas:", error);
+            res.status(500).json({ message: "Error al obtener movimientos de notas" });
         }
     }
 };

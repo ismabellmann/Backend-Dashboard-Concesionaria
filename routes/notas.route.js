@@ -13,5 +13,7 @@ router.delete('/deleteNota', auth, notasController.deleteNota);
 router.get('/getNotasByVehiculo', auth, notasController.getNotasByVehiculo);
 router.get('/getNotasByContacto', auth, notasController.getNotasByContacto);
 router.get('/getNotasAgregadas', auth, notasController.getNotasAgregadas);
+router.put('/updateNotasAgregadas', auth, notasController.updateNotasAgregadas);
+router.get('/getMovNotas', auth, notasController.getMovNotas);
 
 module.exports = router;

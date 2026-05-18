@@ -85,6 +85,12 @@ var controller = {
           tipos_precios,
         ],
       );
+
+      await pool.query(
+        "INSERT INTO mov_vehiculo (id_usuario, id_vehiculo, id_contacto, observacion) VALUES ($1, $2, $3, $4)",
+        [req.usuario.id, result.rows[0].id_vehiculo, result.rows[0].id_contacto, 'Vehículo ingresado']
+      );
+
       res.status(201).json(result.rows[0]);
     } catch (error) {
       console.error("Error al registrar el vehículo:", error);
@@ -153,6 +159,12 @@ var controller = {
       if (result.rows.length === 0) {
         return res.status(404).json({ message: "Vehículo no encontrado" });
       }
+
+      await pool.query(
+        "INSERT INTO mov_vehiculo (id_usuario, id_vehiculo, id_contacto, observacion) VALUES ($1, $2, $3, $4)",
+        [id_usuario, id_vehiculo, result.rows[0].id_contacto, 'Vehículo modificado']
+      );
+
       res.status(200).json(result.rows[0]);
     } catch (error) {
       console.error("Error al actualizar el vehículo:", error);
@@ -266,6 +278,31 @@ var controller = {
       res
         .status(500)
         .json({ message: "Error al registrar múltiples vehículos" });
+    }
+  },
+
+  deleteVehiculo: async function (req, res) {
+    const { id_vehiculo } = req.query;
+
+    try {
+      const result = await pool.query(
+        "UPDATE vehiculos SET activo = 'n' WHERE id_vehiculo = $1 AND id_usuario = $2 RETURNING *",
+        [id_vehiculo, req.usuario.id]
+      );
+
+      if (result.rows.length === 0) {
+        return res.status(404).json({ message: "Vehículo no encontrado" });
+      }
+
+      await pool.query(
+        "INSERT INTO mov_vehiculo (id_usuario, id_vehiculo, id_contacto, observacion) VALUES ($1, $2, $3, $4)",
+        [req.usuario.id, id_vehiculo, result.rows[0].id_contacto, 'Vehículo desactivado']
+      );
+
+      res.status(200).json({ message: "Vehículo desactivado exitosamente", vehiculo: result.rows[0] });
+    } catch (error) {
+      console.error("Error al desactivar el vehículo:", error);
+      res.status(500).json({ message: "Error al desactivar el vehículo" });
     }
   },
 
@@ -575,6 +612,25 @@ var controller = {
     } catch (error) {
       console.error("Error al establecer imagen predeterminada:", error);
       res.status(500).json({ message: "Error al establecer imagen predeterminada" });
+    }
+  },
+
+  getMovVehiculo: async function (req, res) {
+    const { id_vehiculo } = req.query;
+
+    try {
+      const result = await pool.query(
+        "SELECT mv.*, u.nombre_usuario FROM mov_vehiculo mv " +
+        "JOIN users u ON u.id_usuarios = mv.id_usuario " +
+        "WHERE mv.id_vehiculo = $1 " +
+        "ORDER BY mv.fecha_creacion ASC",
+        [id_vehiculo]
+      );
+
+      res.status(200).json(result.rows);
+    } catch (error) {
+      console.error("Error al obtener movimientos del vehículo:", error);
+      res.status(500).json({ message: "Error al obtener movimientos del vehículo" });
     }
   },
 };
