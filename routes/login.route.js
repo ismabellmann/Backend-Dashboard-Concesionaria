@@ -11,7 +11,7 @@ router.post('/logUser', usersController.logUser);
 router.get('/user', auth, usersController.getUser);
 // router.delete('/deleteUser', usersController.deleteUser);
 router.put('/updateUser',auth, usersController.updateUser)
-// router.put('/cambioPass', auth,usersController.cambioPass)
+router.put('/cambioPass', auth, usersController.cambioPass)
 // router.put('/cambioEmail', auth, usersController.cambioMail)
 // router.post('/olvidoPass', usersController.olvidoPass)
 // router.get('/desactivoUser', usersController.desactivoUser)

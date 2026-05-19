@@ -23,13 +23,13 @@ var controller = {
       if (usuarioExistente.rows.length > 0) {
         return res.status(400).json({ message: "El usuario ya existe" });
       }
-      const username = email.split("@")[0];
+      
       const largoClaveHash = 14;
       const claveHash = await bcrypt.hash(clave, largoClaveHash);
 
       const nuevoUsuario = await pool.query(
-        "INSERT INTO users (email, clave, nombre_completo, telefono, username) VALUES ($1, $2, $3, $4, $5) RETURNING *",
-        [email, claveHash, nombre_completo, telefono, username],
+        "INSERT INTO users (email, clave, nombre_completo, telefono) VALUES ($1, $2, $3, $4) RETURNING *",
+        [email, claveHash, nombre_completo, telefono],
       );
 
       const token = jwt.sign(
@@ -114,7 +114,7 @@ var controller = {
 
     try {
       const usuario = await pool.query(
-        "SELECT id_usuarios, email, nombre_completo, nombre_consecionaria, telefono FROM users WHERE id_usuarios = $1",
+        "SELECT id_usuarios, email, nombre_completo, nombre_concesionaria, telefono FROM users WHERE id_usuarios = $1",
         [userId],
       );
       if (usuario.rows.length === 0) {
@@ -129,7 +129,7 @@ var controller = {
 
   updateUser: async function (req, res) {
     const userId = req.usuario.id;
-    const { nombre_completo, telefono, nombre_consecionaria } = req.body;
+    const { nombre_completo, telefono, nombre_concesionaria } = req.body;
 
     try {
       const usuario = await pool.query(
@@ -141,13 +141,50 @@ var controller = {
       }
 
       await pool.query(
-        "UPDATE users SET nombre_completo = $1, telefono = $2, nombre_consecionaria = $3 WHERE id_usuarios = $4",
-        [nombre_completo, telefono, nombre_consecionaria, userId],
+        "UPDATE users SET nombre_completo = $1, telefono = $2, nombre_concesionaria = $3 WHERE id_usuarios = $4",
+        [nombre_completo, telefono, nombre_concesionaria, userId],
       );
 
       return res.json({ message: "Usuario actualizado exitosamente" });
     } catch (error) {
       console.error("Error en updateUser:", error);
+      return res.status(500).json({ message: "Error interno del servidor" });
+    }
+  },
+
+  cambioPass: async function (req, res) {
+    const userId = req.usuario.id;
+    const { clave_actual, clave_nueva } = req.body;
+
+    if (!clave_actual || !clave_nueva) {
+      return res.status(400).json({ message: "Clave actual y nueva clave son requeridas" });
+    }
+
+    try {
+      const usuario = await pool.query(
+        "SELECT id_usuarios, clave FROM users WHERE id_usuarios = $1",
+        [userId],
+      );
+      if (usuario.rows.length === 0) {
+        return res.status(404).json({ message: "Usuario no encontrado" });
+      }
+
+      const claveValida = await bcrypt.compare(clave_actual, usuario.rows[0].clave);
+      if (!claveValida) {
+        return res.status(400).json({ message: "Clave actual incorrecta" });
+      }
+
+      const largoClaveHash = 14;
+      const claveHash = await bcrypt.hash(clave_nueva, largoClaveHash);
+
+      await pool.query(
+        "UPDATE users SET clave = $1 WHERE id_usuarios = $2",
+        [claveHash, userId],
+      );
+
+      return res.json({ message: "Contraseña actualizada exitosamente" });
+    } catch (error) {
+      console.error("Error en cambioPass:", error);
       return res.status(500).json({ message: "Error interno del servidor" });
     }
   },

@@ -3,7 +3,7 @@
 var pool = require("../services/postgresconfig.service");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
-const conexionMail = require("../services/nodemailer.service");
+const { ConexionMail: conexionMail } = require("../services/nodemailer.service");
 const { normalizeDate } = require("../utils/date");
 
 var controller = {
@@ -36,6 +36,17 @@ var controller = {
         ],
       );
       res.status(201).json(result.rows[0]);
+
+      const transporter = conexionMail();
+      const mailOptions = {
+        from: process.env.SMTP_USERNAME,
+        to: email,
+        subject: "Registro Exitoso - Concesionaria",
+        text: `Hola ${nombre_completo},\n\nTu registro en nuestro sistema se ha completado exitosamente.\n\nDatos registrados:\n- Nombre: ${nombre_completo}\n- Email: ${email}\n- Teléfono: ${telefono}\n- CUIL: ${cuil}\n\nGracias por contactarnos.\n\nSaludos,\nEl equipo de la Concesionaria`,
+      };
+      transporter.sendMail(mailOptions).catch((err) =>
+        console.error("Error al enviar email de confirmación:", err)
+      );
     } catch (error) {
       console.error("Error al registrar el contacto:", error);
       res.status(500).json({ message: "Error al registrar el contacto" });
