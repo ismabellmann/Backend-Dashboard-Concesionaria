@@ -10,7 +10,7 @@ router.get('/getContacto', auth, contactosController.getContacto);
 router.put('/updateContacto', auth, contactosController.updateContacto)
 router.get('/getTodosContactos', auth, contactosController.getTodosContactos);
 router.post('/registroMasivoContactos', auth, contactosController.registroMultiplesContactos)
-
+router.put('/updateEstadoContacto', auth, contactosController.updateEstadoContacto)
 
 module.exports = router;
 
