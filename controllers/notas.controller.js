@@ -142,6 +142,48 @@ var controller = {
         const id_usuario = req.usuario.id;
 
         try {
+            if (!contenido_nota || contenido_nota.trim() === '') {
+                return res.status(400).json({ message: "El contenido de la nota es requerido" });
+            }
+
+            const existing = await pool.query(
+                "SELECT * FROM notas WHERE id_nota = $1 AND id_usuario = $2",
+                [id_nota, id_usuario]
+            );
+
+            if (existing.rows.length === 0) {
+                return res.status(404).json({ message: "Nota no encontrada" });
+            }
+
+            const oldContent = existing.rows[0].contenido_nota;
+
+            const result = await pool.query(
+                `UPDATE notas SET contenido_nota = $1, fecha_modificacion = CURRENT_DATE
+                 WHERE id_nota = $2 AND id_usuario = $3 RETURNING *`,
+                [contenido_nota, id_nota, id_usuario]
+            );
+
+            await pool.query(
+                "INSERT INTO mov_notas (id_notas, id_usuario, contenido_anterior, contenido_nuevo, fecha_cambio) VALUES ($1, $2, $3, $4, CURRENT_TIMESTAMP)",
+                [id_nota, id_usuario, oldContent, contenido_nota]
+            );
+
+            res.status(200).json(result.rows[0]);
+        } catch (error) {
+            console.error("Error al actualizar la nota:", error);
+            res.status(500).json({ message: "Error al actualizar la nota" });
+        }
+    },
+
+    addNotaAgregada: async function (req, res) {
+        const { id_nota, contenido_nota } = req.body;
+        const id_usuario = req.usuario.id;
+
+        try {
+            if (!contenido_nota || contenido_nota.trim() === '') {
+                return res.status(400).json({ message: "El contenido de la nota es requerido" });
+            }
+
             const existing = await pool.query(
                 "SELECT * FROM notas WHERE id_nota = $1 AND id_usuario = $2",
                 [id_nota, id_usuario]
@@ -167,18 +209,10 @@ var controller = {
                 [id_nota, id_usuario, '', contenido_nota]
             );
 
-            const updated = await pool.query(
-                "SELECT * FROM notas WHERE id_nota = $1",
-                [id_nota]
-            );
-
-            res.status(200).json({
-                ...updated.rows[0],
-                nueva_subnota: subResult.rows[0]
-            });
+            res.status(201).json(subResult.rows[0]);
         } catch (error) {
-            console.error("Error al actualizar la nota:", error);
-            res.status(500).json({ message: "Error al actualizar la nota" });
+            console.error("Error al agregar nota agregada:", error);
+            res.status(500).json({ message: "Error al agregar nota agregada" });
         }
     },
 
@@ -320,7 +354,7 @@ var controller = {
 
         try {
             const result = await pool.query(
-                "SELECT mn.*, u.nombre_usuario FROM mov_notas mn " +
+                "SELECT mn.*, u.nombre_completo FROM mov_notas mn " +
                 "JOIN users u ON u.id_usuarios = mn.id_usuario " +
                 "JOIN notas n ON n.id_nota = mn.id_notas " +
                 "WHERE mn.id_notas = $1 AND n.id_usuario = $2 " +
