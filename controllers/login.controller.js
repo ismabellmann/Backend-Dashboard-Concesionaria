@@ -32,6 +32,14 @@ var controller = {
         [email, claveHash, nombre_completo, telefono, username],
       );
 
+      const mail = new conexionMail.ConexionMail();
+      await mail.sendMail({
+        from: process.env.SMTP_USERNAME,
+        to: email,
+        subject: "Bienvenido",
+        text: `Hola ${nombre_completo}, tu registro fue exitoso.`,
+      });
+
       const token = jwt.sign(
         { id: nuevoUsuario.rows[0].id_usuarios },
         process.env.JWT_SECRET,

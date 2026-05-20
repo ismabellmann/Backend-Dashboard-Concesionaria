@@ -3,7 +3,6 @@
 var pool = require("../services/postgresconfig.service");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
-const conexionMail = require("../services/nodemailer.service");
 const { normalizeDate } = require("../utils/date");
 
 var controller = {
