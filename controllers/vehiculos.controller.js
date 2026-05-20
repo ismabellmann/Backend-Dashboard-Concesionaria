@@ -306,6 +306,37 @@ var controller = {
     }
   },
 
+  venderVehiculo: async function (req, res) {
+    const { id_vehiculo, id_contacto } = req.body;
+    const id_usuario = req.usuario.id;
+
+    try {
+      if (!id_vehiculo || !id_contacto) {
+        return res.status(400).json({ message: "id_vehiculo e id_contacto son requeridos" });
+      }
+
+      const result = await pool.query(
+        `UPDATE vehiculos SET id_contacto = $1, activo = 'V'
+         WHERE id_vehiculo = $2 AND id_usuario = $3 RETURNING *`,
+        [id_contacto, id_vehiculo, id_usuario]
+      );
+
+      if (result.rows.length === 0) {
+        return res.status(404).json({ message: "Vehículo no encontrado" });
+      }
+
+      await pool.query(
+        "INSERT INTO mov_vehiculo (id_usuario, id_vehiculo, id_contacto, observacion) VALUES ($1, $2, $3, $4)",
+        [id_usuario, id_vehiculo, id_contacto, 'Vehículo vendido']
+      );
+
+      res.status(200).json({ message: "Vehículo vendido exitosamente", vehiculo: result.rows[0] });
+    } catch (error) {
+      console.error("Error al vender el vehículo:", error);
+      res.status(500).json({ message: "Error al vender el vehículo" });
+    }
+  },
+
   precioDolar: async function (req, res) {
     const { valor_dolar } = req.body;
   },

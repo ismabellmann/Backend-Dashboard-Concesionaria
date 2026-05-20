@@ -18,5 +18,6 @@ router.post('/vehiculo/:id_vehiculo/imagenes/delete-multiple', auth, vehiculosCo
 router.put('/vehiculo/:id_vehiculo/imagenes/:id_foto/default', auth, vehiculosController.setDefaultImagen);
 router.put('/eliminarVehiculo', auth, vehiculosController.deleteVehiculo);
 router.get('/getMovVehiculo', auth, vehiculosController.getMovVehiculo);
+router.put('/venderVehiculo', auth, vehiculosController.venderVehiculo);
 
 module.exports = router;

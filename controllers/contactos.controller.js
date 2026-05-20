@@ -181,6 +181,27 @@ var controller = {
     }
   },
 
+  deleteContacto: async function (req, res) {
+    const { id_contacto } = req.query;
+    const id_usuario = req.usuario.id;
+
+    try {
+      const result = await pool.query(
+        "DELETE FROM contactos WHERE id_contacto = $1 AND id_usuario = $2 RETURNING *",
+        [id_contacto, id_usuario]
+      );
+
+      if (result.rows.length === 0) {
+        return res.status(404).json({ message: "Contacto no encontrado" });
+      }
+
+      res.status(200).json({ message: "Contacto eliminado exitosamente" });
+    } catch (error) {
+      console.error("Error al eliminar el contacto:", error);
+      res.status(500).json({ message: "Error al eliminar el contacto" });
+    }
+  },
+
   updateEstadoContacto: async function (req, res) {
     const { id_contacto, estado_contacto } = req.body;
     const id_usuario = req.usuario.id;
