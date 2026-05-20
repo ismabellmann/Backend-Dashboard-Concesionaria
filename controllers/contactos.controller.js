@@ -198,6 +198,9 @@ var controller = {
       res.status(200).json({ message: "Contacto eliminado exitosamente" });
     } catch (error) {
       console.error("Error al eliminar el contacto:", error);
+      if (error.code === '23503') {
+        return res.status(409).json({ message: "No se puede eliminar el contacto porque tiene vehículos asociados" });
+      }
       res.status(500).json({ message: "Error al eliminar el contacto" });
     }
   },
