@@ -315,15 +315,33 @@ var controller = {
         return res.status(400).json({ message: "id_vehiculo e id_contacto son requeridos" });
       }
 
+      const contactoExists = await pool.query(
+        "SELECT id_contacto FROM contactos WHERE id_contacto = $1 AND id_usuario = $2",
+        [id_contacto, id_usuario]
+      );
+
+      if (contactoExists.rows.length === 0) {
+        return res.status(404).json({ message: "El contacto especificado no existe o no pertenece al usuario" });
+      }
+
+      const vehiculo = await pool.query(
+        "SELECT * FROM vehiculos WHERE id_vehiculo = $1 AND id_usuario = $2",
+        [id_vehiculo, id_usuario]
+      );
+
+      if (vehiculo.rows.length === 0) {
+        return res.status(404).json({ message: "Vehículo no encontrado" });
+      }
+
+      if (vehiculo.rows[0].activo === 'V') {
+        return res.status(409).json({ message: "El vehículo ya se encuentra vendido" });
+      }
+
       const result = await pool.query(
         `UPDATE vehiculos SET id_contacto = $1, activo = 'V'
          WHERE id_vehiculo = $2 AND id_usuario = $3 RETURNING *`,
         [id_contacto, id_vehiculo, id_usuario]
       );
-
-      if (result.rows.length === 0) {
-        return res.status(404).json({ message: "Vehículo no encontrado" });
-      }
 
       await pool.query(
         "INSERT INTO mov_vehiculo (id_usuario, id_vehiculo, id_contacto, observacion) VALUES ($1, $2, $3, $4)",
@@ -333,6 +351,11 @@ var controller = {
       res.status(200).json({ message: "Vehículo vendido exitosamente", vehiculo: result.rows[0] });
     } catch (error) {
       console.error("Error al vender el vehículo:", error);
+
+      if (error.code === '23503') {
+        return res.status(409).json({ message: "El contacto especificado no existe en la base de datos" });
+      }
+
       res.status(500).json({ message: "Error al vender el vehículo" });
     }
   },
